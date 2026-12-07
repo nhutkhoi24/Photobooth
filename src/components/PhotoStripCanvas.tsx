@@ -232,7 +232,7 @@ export const PhotoStripCanvas: React.FC<PhotoStripCanvasProps> = ({
               transform: `translate(-50%, -50%) rotate(${stk.rotation}deg)`,
             }}
             className={`absolute z-20 ${
-              interactive ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'
+              interactive ? 'touch-none cursor-grab active:cursor-grabbing' : 'pointer-events-none'
             }`}
           >
             <img
@@ -306,7 +306,7 @@ export const PhotoStripCanvas: React.FC<PhotoStripCanvasProps> = ({
               transform: `translate(-50%, -50%) rotate(${txt.rotation}deg)`,
             }}
             className={`absolute z-20 whitespace-nowrap font-bold drop-shadow-[0_1px_2px_rgba(255,255,255,0.85)] ${
-              interactive ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'
+              interactive ? 'touch-none cursor-grab active:cursor-grabbing' : 'pointer-events-none'
             }`}
           >
             {txt.text}

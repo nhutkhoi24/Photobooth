@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { PhotoStripCanvas } from '../components/PhotoStripCanvas';
 import { usePhotobooth } from '../context/PhotoboothContext';
+import { useIsMobile } from '../hooks/useIsMobile';
 import {
   renderStripToDataUrl,
   renderStripVideoBlob,
@@ -29,6 +30,7 @@ export const ExportResultPage: React.FC = () => {
     navigate,
   } = usePhotobooth();
 
+  const isMobile = useIsMobile();
   const [previewMode, setPreviewMode] = useState<'photo' | 'video'>('photo');
   const [flipHorizontal, setFlipHorizontal] = useState<boolean>(false);
   const [flipVertical, setFlipVertical] = useState<boolean>(false);
@@ -157,11 +159,11 @@ export const ExportResultPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] flex items-center justify-center">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-6 lg:pb-0">
+      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center">
           {/* LEFT: Crisp Strip / Video Preview on #D7E4F9 */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
+          <div className="lg:col-span-5 flex flex-col items-center justify-center py-1">
             {previewMode === 'video' && renderedVideo ? (
               <video
                 src={renderedVideo.result.url}
@@ -170,11 +172,11 @@ export const ExportResultPage: React.FC = () => {
                 loop
                 muted
                 playsInline
-                className="max-h-[540px] w-auto shadow-[0_14px_34px_-12px_rgba(20,38,85,0.22)] bg-black"
+                className="max-h-[42vh] lg:max-h-[540px] w-auto shadow-[0_14px_34px_-12px_rgba(20,38,85,0.22)] bg-black"
               />
             ) : (
               <PhotoStripCanvas
-                widthPx={205}
+                widthPx={isMobile ? 132 : 205}
                 photos={photos}
                 config={config}
               />
@@ -182,7 +184,7 @@ export const ExportResultPage: React.FC = () => {
           </div>
 
           {/* RIGHT: Single Clean Pure-White Card matching Page 1 */}
-          <div className="lg:col-span-7 rounded-[28px] bg-white p-6 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-6">
+          <div className="lg:col-span-7 rounded-[24px] lg:rounded-[28px] bg-white p-4 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-5 sm:space-y-6">
             {/* Header inside card */}
             <div className="flex items-center gap-3">
               <button
@@ -232,12 +234,12 @@ export const ExportResultPage: React.FC = () => {
                 </button>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
                 <button
                   type="button"
                   disabled={status === 'loading'}
                   onClick={() => handleToggleFlip('horizontal')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                  className={`justify-center inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
                     flipHorizontal
                       ? 'bg-[#1A3C8F] text-white'
                       : 'bg-[#F3F4F6] text-[#181A1F] hover:bg-[#E5E7EB]'
@@ -250,7 +252,7 @@ export const ExportResultPage: React.FC = () => {
                   type="button"
                   disabled={status === 'loading'}
                   onClick={() => handleToggleFlip('vertical')}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                  className={`justify-center inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 sm:py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
                     flipVertical
                       ? 'bg-[#1A3C8F] text-white'
                       : 'bg-[#F3F4F6] text-[#181A1F] hover:bg-[#E5E7EB]'

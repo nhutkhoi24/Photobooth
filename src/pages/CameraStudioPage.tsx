@@ -14,6 +14,7 @@ import { FilterPicker } from '../components/FilterPicker';
 import { PhotoStripCanvas } from '../components/PhotoStripCanvas';
 import { usePhotobooth } from '../context/PhotoboothContext';
 import { SAMPLE_FOUR_CUTS } from '../data/samplePhotos';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { getRakkaFilter } from '../utils/rakkaFilters';
 
 type CameraStatus = 'idle' | 'requesting' | 'active' | 'denied' | 'demo';
@@ -55,6 +56,7 @@ export const CameraStudioPage: React.FC = () => {
   const totalShots = selectedTemplate.slotsCount ?? 4;
   const isSingleRetake = retakeTargetIndex !== null;
   const isCaptureComplete = capturedList.length >= totalShots;
+  const isMobile = useIsMobile();
   const activeFilter = getRakkaFilter(config.filterId);
 
   const stopStream = useCallback(() => {
@@ -306,12 +308,12 @@ export const CameraStudioPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] flex items-center justify-center">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-24 lg:pb-0">
+      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-7 items-center">
           {/* LEFT: Clean 4:3 Camera Viewfinder */}
           <div className="lg:col-span-6">
-            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[28px] bg-[#181A1F] shadow-[0_18px_45px_-16px_rgba(24,42,88,0.22)] flex items-center justify-center">
+            <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[22px] sm:rounded-[28px] bg-[#181A1F] shadow-[0_18px_45px_-16px_rgba(24,42,88,0.22)] flex items-center justify-center">
               <video
                 ref={videoRef}
                 autoPlay
@@ -337,7 +339,7 @@ export const CameraStudioPage: React.FC = () => {
               {(cameraStatus === 'idle' ||
                 cameraStatus === 'requesting' ||
                 cameraStatus === 'denied') && (
-                <div className="flex flex-col items-center justify-center p-6 text-center text-white max-w-sm space-y-4">
+                <div className="flex flex-col items-center justify-center p-5 pb-16 sm:p-6 text-center text-white max-w-sm space-y-3 sm:space-y-4">
                   <Camera className="h-9 w-9 text-white/80" />
                   <p className="text-sm text-white/80">
                     {cameraStatus === 'denied'
@@ -435,7 +437,7 @@ export const CameraStudioPage: React.FC = () => {
           </div>
 
           {/* RIGHT: Single Clean Pure-White Card matching Page 1 */}
-          <div className="lg:col-span-6 rounded-[28px] bg-white p-6 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-5">
+          <div className="lg:col-span-6 rounded-[24px] sm:rounded-[28px] bg-white p-4 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-4 sm:space-y-5">
             {/* Header inside card */}
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -458,8 +460,8 @@ export const CameraStudioPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Controls + Live Frame Preview */}
-            <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-5 items-center">
+            {/* Controls + Live Frame Preview (always side-by-side so mobile stays compact) */}
+            <div className="grid grid-cols-[1fr_auto] gap-3 sm:gap-5 items-center">
               <div className="min-w-0 space-y-4">
                 {/* Timer Row */}
                 <div className="space-y-1.5">
@@ -537,11 +539,11 @@ export const CameraStudioPage: React.FC = () => {
               </div>
 
               {/* Live Selected Frame Filling Preview */}
-              <div className="flex items-center justify-center rounded-[20px] bg-[#D7E4F9]/45 p-2.5">
+              <div className="flex items-center justify-center rounded-[18px] sm:rounded-[20px] bg-[#D7E4F9]/45 p-2 sm:p-2.5">
                 <PhotoStripCanvas
                   photos={capturedList}
                   config={{ ...config, stickers: [], texts: [] }}
-                  widthPx={78}
+                  widthPx={isMobile ? 64 : 78}
                   allowEmptySlots
                 />
               </div>
@@ -563,8 +565,8 @@ export const CameraStudioPage: React.FC = () => {
               </div>
             )}
 
-            {/* Card Footer */}
-            <div className="pt-3 flex items-center justify-between gap-3 border-t border-[#E5E9F2]">
+            {/* Card Footer (fixed bottom bar on mobile) */}
+            <div className="fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E9F2] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex items-center justify-between gap-3 lg:static lg:bg-transparent lg:backdrop-blur-none lg:p-0 lg:pt-3">
               <button
                 type="button"
                 disabled={isShooting}
@@ -598,7 +600,7 @@ export const CameraStudioPage: React.FC = () => {
                   setPhotos(filled);
                   navigate('editor');
                 }}
-                className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-colors ${
+                className={`flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-colors active:scale-[0.98] ${
                   isCaptureComplete && !isShooting
                     ? 'bg-[#1A3C8F] hover:bg-[#142F73]'
                     : 'bg-[#1A3C8F]/55 hover:bg-[#1A3C8F]/70'

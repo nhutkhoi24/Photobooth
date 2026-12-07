@@ -3,6 +3,7 @@ import { ArrowRight, Camera } from 'lucide-react';
 import { PhotoStripCanvas } from '../components/PhotoStripCanvas';
 import { usePhotobooth } from '../context/PhotoboothContext';
 import { SAMPLE_FOUR_CUTS } from '../data/samplePhotos';
+import { useIsMobile } from '../hooks/useIsMobile';
 import { preloadTemplateAssets, type RakkaStripTemplate } from '../utils/rakkaTemplates';
 import { renderTemplateCached } from '../utils/templateCache';
 
@@ -29,6 +30,7 @@ const FRAME_SWATCHES = [
 export const TemplatesPage: React.FC = () => {
   const { templates, selectedTemplate, selectTemplate, config, updateConfig, navigate } =
     usePhotobooth();
+  const isMobile = useIsMobile();
   const [category, setCategory] = useState<'All' | RakkaStripTemplate['category']>('All');
 
   useEffect(() => {
@@ -57,20 +59,20 @@ export const TemplatesPage: React.FC = () => {
   }, [category, templates]);
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] flex items-center justify-center">
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            {/* Left: Stable centered stage so switching strip <-> grid never jumps page layout */}
-            <div className="lg:col-span-5 flex items-center justify-center min-h-[340px] lg:h-[600px]">
+    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-20 lg:pb-0">
+      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start lg:items-center">
+            {/* Left: Sticky compact stage on mobile, full centered stage on desktop */}
+            <div className="sticky top-2 z-20 rounded-[22px] bg-[#D7E4F9]/92 backdrop-blur-md py-2 lg:static lg:bg-transparent lg:backdrop-blur-none lg:py-0 lg:col-span-5 flex items-center justify-center min-h-[150px] lg:h-[600px]">
               <PhotoStripCanvas
-                widthPx={195}
+                widthPx={isMobile ? 96 : 195}
                 photos={SAMPLE_FOUR_CUTS}
                 config={{ ...config, stickers: [], texts: [] }}
               />
             </div>
 
             {/* Right: Clean Pure-White Frame & Color Card */}
-            <div className="lg:col-span-7 rounded-[28px] bg-white p-6 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-6">
+            <div className="lg:col-span-7 rounded-[24px] lg:rounded-[28px] bg-white p-4 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-4 sm:space-y-6">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-semibold tracking-[-0.02em] text-[#181A1F]">
                   Chọn Khung Ảnh &amp; Style
@@ -197,12 +199,12 @@ export const TemplatesPage: React.FC = () => {
                 })}
               </div>
 
-              {/* Primary CTA */}
-              <div className="pt-3 flex justify-end border-t border-[#E5E9F2]">
+              {/* Primary CTA (sticky thumb bar on mobile, inside card footer on desktop) */}
+              <div className="fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E9F2] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex justify-end lg:static lg:bg-transparent lg:backdrop-blur-none lg:p-0 lg:pt-3">
                 <button
                   type="button"
                   onClick={() => navigate('camera')}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#1A3C8F] px-7 py-3 text-sm font-semibold text-white hover:bg-[#142F73] transition-colors"
+                  className="w-full justify-center lg:w-auto inline-flex items-center gap-2 rounded-full bg-[#1A3C8F] px-7 py-3 text-sm font-semibold text-white hover:bg-[#142F73] transition-colors active:scale-[0.98]"
                 >
                   <Camera className="h-4 w-4" />
                   Đi tới chụp ảnh

@@ -13,6 +13,7 @@ import {
 import { FilterPicker } from '../components/FilterPicker';
 import { PhotoStripCanvas } from '../components/PhotoStripCanvas';
 import { usePhotobooth } from '../context/PhotoboothContext';
+import { useIsMobile } from '../hooks/useIsMobile';
 import type { TextFontStyle } from '../types/photobooth';
 import {
   getRakkaStickerById,
@@ -56,6 +57,7 @@ export const CustomizationEditorPage: React.FC = () => {
     navigate,
   } = usePhotobooth();
 
+  const isMobile = useIsMobile();
   const [activeTab, setActiveTab] = useState<EditorTab>('stickers');
   const [stickerCat, setStickerCat] = useState<RakkaStickerCategory>('All');
   const [selectedItem, setSelectedItem] = useState<{
@@ -112,7 +114,7 @@ export const CustomizationEditorPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] flex items-center justify-center">
+    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-20 lg:pb-0">
       <input
         ref={stickerUploadRef}
         type="file"
@@ -121,12 +123,12 @@ export const CustomizationEditorPage: React.FC = () => {
         className="hidden"
       />
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* LEFT: Live Photo Strip Preview on #D7E4F9 */}
-          <div className="lg:col-span-5 flex flex-col items-center justify-center">
+      <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start lg:items-center">
+          {/* LEFT: Sticky compact live preview on mobile, full stage on desktop */}
+          <div className="sticky top-2 z-20 rounded-[22px] bg-[#D7E4F9]/92 backdrop-blur-md py-2 lg:static lg:bg-transparent lg:backdrop-blur-none lg:py-0 lg:col-span-5 flex flex-col items-center justify-center">
             <PhotoStripCanvas
-              widthPx={205}
+              widthPx={isMobile ? 102 : 205}
               photos={photos}
               config={config}
               interactive
@@ -149,7 +151,7 @@ export const CustomizationEditorPage: React.FC = () => {
           </div>
 
           {/* RIGHT: Single Clean Pure-White Card matching Page 1 */}
-          <div className="lg:col-span-7 rounded-[28px] bg-white p-6 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-5">
+          <div className="lg:col-span-7 rounded-[24px] lg:rounded-[28px] bg-white p-4 sm:p-8 shadow-[0_18px_45px_-16px_rgba(24,42,88,0.16)] space-y-4 sm:space-y-5">
             {/* Header inside card */}
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -522,12 +524,12 @@ export const CustomizationEditorPage: React.FC = () => {
               </div>
             )}
 
-            {/* Card Footer */}
-            <div className="pt-3 border-t border-[#E5E9F2] flex justify-end">
+            {/* Card Footer (sticky thumb bar on mobile) */}
+            <div className="fixed inset-x-0 bottom-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#E5E9F2] px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex justify-end lg:static lg:bg-transparent lg:backdrop-blur-none lg:p-0 lg:pt-3">
               <button
                 type="button"
                 onClick={() => navigate('export')}
-                className="inline-flex items-center gap-2 rounded-full bg-[#1A3C8F] px-7 py-3 text-sm font-semibold text-white hover:bg-[#142F73] transition-colors"
+                className="w-full justify-center lg:w-auto inline-flex items-center gap-2 rounded-full bg-[#1A3C8F] px-7 py-3 text-sm font-semibold text-white hover:bg-[#142F73] transition-colors active:scale-[0.98]"
               >
                 Xem lại &amp; Tải xuống
                 <ArrowRight className="h-4 w-4" />
