@@ -8,6 +8,9 @@ import { renderTemplateCached } from '../utils/templateCache';
 
 const TEMPLATE_CATEGORIES: Array<'All' | RakkaStripTemplate['category']> = [
   'All',
+  'Noel',
+  'Graduation',
+  'Wedding',
   'Snoopy & Collage',
   'Booth Grid',
   'Photobooth',
@@ -153,8 +156,8 @@ export const TemplatesPage: React.FC = () => {
                 })}
               </div>
 
-              {/* Clean 8 Templates Grid */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              {/* Templates Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[256px] overflow-y-auto pr-1">
                 {filtered.map((tpl) => {
                   const active = selectedTemplate.id === tpl.id;
                   return (

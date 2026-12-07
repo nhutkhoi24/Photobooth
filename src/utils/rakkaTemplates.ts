@@ -1,4 +1,16 @@
 // Unified clean frame templates from Zyttal/Photobooth, robert-schmidt/open-photo-booth & PhotoboothProject
+import {
+  renderGradChalk,
+  renderGradCream,
+  renderGradMint,
+  renderGradNavy,
+  renderGradPlaid,
+  renderWedBlush,
+  renderWedGarden,
+  renderWedGold,
+  renderWedIvory,
+  renderWedNoir,
+} from './themedGridFrames';
 
 export interface RakkaPhotoInput {
   dataUrl: string;
@@ -20,7 +32,7 @@ export interface RakkaStripTemplate {
   name: string;
   emoji: string;
   description: string;
-  category: 'Snoopy & Collage' | 'Booth Grid' | 'Photobooth';
+  category: 'Snoopy & Collage' | 'Booth Grid' | 'Photobooth' | 'Noel' | 'Graduation' | 'Wedding';
   aspectHint?: 'strip' | 'grid' | 'wide';
   slotsCount: number;
   supportsFrameColor?: boolean;
@@ -453,6 +465,279 @@ const renderWide13 = async (
   return canvas.toDataURL('image/png');
 };
 
+const XMAS_GRID_SLOTS: TemplateSlotRect[] = [
+  { x: 42, y: 38, w: 252, h: 332 },
+  { x: 306, y: 38, w: 252, h: 332 },
+  { x: 42, y: 382, w: 252, h: 332 },
+  { x: 306, y: 382, w: 252, h: 332 },
+];
+
+function drawRoundedRectPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+function drawArchPath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  const archR = w / 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + archR);
+  ctx.arc(x + archR, y + archR, archR, Math.PI, 0, false);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+}
+
+function drawMiniChristmasTree(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#7C4A2D';
+  ctx.fillRect(-3, 12, 6, 8);
+  ctx.fillStyle = '#2E8B57';
+  const tiers = [
+    [-13, 12, 13, 12, 0, -2],
+    [-11, 3, 11, 3, 0, -10],
+    [-8, -5, 8, -5, 0, -17],
+  ];
+  tiers.forEach(([x1, y1, x2, y2, x3, y3]) => {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.lineTo(x3, y3);
+    ctx.closePath();
+    ctx.fill();
+  });
+  ctx.fillStyle = '#FACC15';
+  ctx.beginPath();
+  ctx.arc(0, -19, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#EF4444';
+  ctx.beginPath();
+  ctx.arc(-4, 6, 1.8, 0, Math.PI * 2);
+  ctx.arc(4, 1, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawMiniGiftBox(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(0.08);
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(-13, -10, 26, 22);
+  ctx.fillStyle = '#FACC15';
+  ctx.fillRect(-3, -10, 6, 22);
+  ctx.fillRect(-13, -2, 26, 5);
+  ctx.strokeStyle = '#FACC15';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(-5, -13, 5, 3, -0.3, 0, Math.PI * 2);
+  ctx.ellipse(5, -13, 5, 3, 0.3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawMiniSnowflake(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#93C5FD';
+  ctx.lineWidth = 1.8;
+  for (let i = 0; i < 3; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 3);
+    ctx.beginPath();
+    ctx.moveTo(-8, 0);
+    ctx.lineTo(8, 0);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawCuteStar(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = '#8EC5FC';
+  ctx.strokeStyle = '#4A7BB7';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.48;
+    const angle = (i * Math.PI) / 5 - Math.PI / 2;
+    const px = Math.cos(angle) * rad;
+    const py = Math.sin(angle) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#1E293B';
+  ctx.beginPath();
+  ctx.arc(-3.5, -1, 1.3, 0, Math.PI * 2);
+  ctx.arc(3.5, -1, 1.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 1.5, 2.2, 0, Math.PI);
+  ctx.strokeStyle = '#1E293B';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  ctx.restore();
+}
+
+const renderXmasCandy = async (photos: RakkaPhotoInput[]): Promise<string> => {
+  const W = 600;
+  const H = 960;
+  const [canvas, ctx] = makeCanvas(W, H);
+  const imgs = await loadAllPhotos(photos);
+
+  // Diagonal candy-cane red & warm white stripes
+  ctx.fillStyle = '#FFFDF8';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#E64949';
+  const stripeW = 24;
+  for (let i = -H; i < W + H; i += stripeW * 2) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + stripeW, 0);
+    ctx.lineTo(i + stripeW - H, H);
+    ctx.lineTo(i - H, H);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Subtle cream border
+  ctx.strokeStyle = '#FFF4DC';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(4, 4, W - 8, H - 8);
+
+  // 2x2 rounded photo cuts
+  XMAS_GRID_SLOTS.forEach((slot, i) => {
+    const img = imgs[i] ?? imgs[0];
+    if (!img) return;
+    ctx.save();
+    drawRoundedRectPath(ctx, slot.x, slot.y, slot.w, slot.h, 28);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.clip();
+    drawImgCover(ctx, img, slot.x, slot.y, slot.w, slot.h);
+    ctx.restore();
+
+    ctx.save();
+    drawRoundedRectPath(ctx, slot.x, slot.y, slot.w, slot.h, 28);
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Dark evergreen footer banner
+  drawRoundedRectPath(ctx, 40, 736, 520, 188, 18);
+  ctx.fillStyle = '#1F563B';
+  ctx.fill();
+
+  ctx.fillStyle = '#FFF3C4';
+  ctx.textAlign = 'center';
+  ctx.font = 'italic 700 38px Georgia, serif';
+  ctx.fillText('Christmas is coming', W / 2, 812);
+
+  ctx.fillStyle = '#E5E7EB';
+  ctx.font = '500 18px "Inter", sans-serif';
+  ctx.fillText('counting down the days', W / 2, 862);
+
+  drawMiniChristmasTree(ctx, 88, 886);
+  drawMiniSnowflake(ctx, W / 2, 898);
+  drawMiniGiftBox(ctx, W - 88, 888);
+
+  return canvas.toDataURL('image/png');
+};
+
+const renderXmasArch = async (photos: RakkaPhotoInput[]): Promise<string> => {
+  const W = 600;
+  const H = 960;
+  const [canvas, ctx] = makeCanvas(W, H);
+  const imgs = await loadAllPhotos(photos);
+
+  // Festive crimson red polka-dot background
+  ctx.fillStyle = '#BA2025';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255, 225, 210, 0.2)';
+  const step = 34;
+  for (let y = 16; y < H; y += step) {
+    const offset = ((Math.round(y / step) % 2) * step) / 2;
+    for (let x = 14 + offset; x < W; x += step) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // 2x2 arch-shaped photo windows
+  XMAS_GRID_SLOTS.forEach((slot, i) => {
+    const img = imgs[i] ?? imgs[0];
+    if (!img) return;
+    ctx.save();
+    drawArchPath(ctx, slot.x, slot.y, slot.w, slot.h);
+    ctx.clip();
+    drawImgCover(ctx, img, slot.x, slot.y, slot.w, slot.h);
+    ctx.restore();
+
+    ctx.save();
+    drawArchPath(ctx, slot.x, slot.y, slot.w, slot.h);
+    ctx.strokeStyle = '#F5DFB0';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Merry Christmas + cute pastel stars
+  ctx.fillStyle = '#FFFDF9';
+  ctx.textAlign = 'center';
+  ctx.font = '700 40px Georgia, serif';
+  ctx.fillText('Merry Christmas', W / 2, 822);
+
+  drawCuteStar(ctx, 88, 810, 18);
+  drawCuteStar(ctx, W - 88, 810, 18);
+
+  ctx.fillStyle = '#F5DFB0';
+  ctx.font = 'italic 600 20px Georgia, serif';
+  ctx.fillText('& happy new year', W / 2, 874);
+
+  return canvas.toDataURL('image/png');
+};
+
+function wrapGridRenderer(fn: (photoUrls: string[]) => Promise<string>) {
+  return (photos: RakkaPhotoInput[]) => fn(photos.map((p) => p.dataUrl));
+}
+
+const THEMED_GRID_IDS = new Set([
+  'xmas-candy',
+  'xmas-arch',
+  'grad-navy',
+  'grad-cream',
+  'grad-mint',
+  'grad-chalk',
+  'grad-plaid',
+  'wed-ivory',
+  'wed-blush',
+  'wed-garden',
+  'wed-gold',
+  'wed-noir',
+]);
+
 export function getTemplateSlotsForVideo(
   templateId: string,
   width: number,
@@ -509,6 +794,16 @@ export function getTemplateSlotsForVideo(
       { x: 313 * sx, y: 371 * sy, w: 275 * sx, h: 183 * sy },
       { x: 600 * sx, y: 371 * sy, w: 275 * sx, h: 183 * sy },
     ];
+  }
+  if (THEMED_GRID_IDS.has(templateId)) {
+    const sx = width / 600;
+    const sy = height / 960;
+    return XMAS_GRID_SLOTS.map((s) => ({
+      x: s.x * sx,
+      y: s.y * sy,
+      w: s.w * sx,
+      h: s.h * sy,
+    }));
   }
   return [];
 }
@@ -643,5 +938,127 @@ export const RAKKA_STRIP_TEMPLATES: RakkaStripTemplate[] = [
     aspectHint: 'wide',
     slotsCount: 1,
     render: makeZyttalRenderer('pb-danger'),
+  },
+  {
+    id: 'xmas-candy',
+    category: 'Noel',
+    name: 'Christmas is coming',
+    emoji: '🎄',
+    description: 'Viền kẹo sọc đỏ & bảng xanh Noel 2×2',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: renderXmasCandy,
+  },
+  {
+    id: 'xmas-arch',
+    category: 'Noel',
+    name: 'Merry Christmas',
+    emoji: '🎅',
+    description: 'Khung vòm chấm bi đỏ Noel 2×2',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: renderXmasArch,
+  },
+  // Graduation 2x2
+  {
+    id: 'grad-navy',
+    category: 'Graduation',
+    name: 'Class of 2026',
+    emoji: '🎓',
+    description: 'Tốt nghiệp xanh navy viền vàng',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderGradNavy),
+  },
+  {
+    id: 'grad-cream',
+    category: 'Graduation',
+    name: 'Congrats Cream',
+    emoji: '🎓',
+    description: 'Tốt nghiệp nền kem sang trọng',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderGradCream),
+  },
+  {
+    id: 'grad-mint',
+    category: 'Graduation',
+    name: 'Congrats Pastel',
+    emoji: '🌼',
+    description: 'Tốt nghiệp pastel xanh hồng',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderGradMint),
+  },
+  {
+    id: 'grad-chalk',
+    category: 'Graduation',
+    name: 'Chalkboard Grad',
+    emoji: '✨',
+    description: 'Bảng xanh phấn trắng 2×2',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderGradChalk),
+  },
+  {
+    id: 'grad-plaid',
+    category: 'Graduation',
+    name: 'School Days',
+    emoji: '🏫',
+    description: 'Caro học đường 2×2',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderGradPlaid),
+  },
+  // Wedding 2x2
+  {
+    id: 'wed-ivory',
+    category: 'Wedding',
+    name: 'Getting Married',
+    emoji: '💍',
+    description: 'Khung cưới trắng viền ren vàng',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderWedIvory),
+  },
+  {
+    id: 'wed-blush',
+    category: 'Wedding',
+    name: 'Groom & Bride',
+    emoji: '🤍',
+    description: 'Khung cưới hồng phấn tối giản',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderWedBlush),
+  },
+  {
+    id: 'wed-garden',
+    category: 'Wedding',
+    name: 'Garden Wedding',
+    emoji: '🌿',
+    description: 'Tiệc cưới sân vườn xanh mát',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderWedGarden),
+  },
+  {
+    id: 'wed-gold',
+    category: 'Wedding',
+    name: 'Forever Cream',
+    emoji: '🕊️',
+    description: 'Khung cưới kem viền vàng',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderWedGold),
+  },
+  {
+    id: 'wed-noir',
+    category: 'Wedding',
+    name: 'Forever Noir',
+    emoji: '🥂',
+    description: 'Khung cưới đen sang trọng',
+    aspectHint: 'grid',
+    slotsCount: 4,
+    render: wrapGridRenderer(renderWedNoir),
   },
 ];
