@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowRight,
   Camera,
@@ -49,9 +50,11 @@ export const CameraStudioPage: React.FC = () => {
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
   const [flashActive, setFlashActive] = useState<boolean>(false);
   const [demoPoseIdx, setDemoPoseIdx] = useState<number>(0);
+  const [captureHint, setCaptureHint] = useState<string>('');
 
   const totalShots = selectedTemplate.slotsCount ?? 4;
   const isSingleRetake = retakeTargetIndex !== null;
+  const isCaptureComplete = capturedList.length >= totalShots;
   const activeFilter = getRakkaFilter(config.filterId);
 
   const stopStream = useCallback(() => {
@@ -552,12 +555,23 @@ export const CameraStudioPage: React.FC = () => {
               maxHeightClass="max-h-[196px]"
             />
 
+            {/* Capture Reminder Banner */}
+            {captureHint && !isCaptureComplete && (
+              <div className="flex items-center gap-2 rounded-2xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs font-medium text-amber-800 animate-pop-in">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>{captureHint}</span>
+              </div>
+            )}
+
             {/* Card Footer */}
             <div className="pt-3 flex items-center justify-between gap-3 border-t border-[#E5E9F2]">
               <button
                 type="button"
                 disabled={isShooting}
-                onClick={handleResetSession}
+                onClick={() => {
+                  setCaptureHint('');
+                  handleResetSession();
+                }}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[#F3F4F6] px-4 py-2.5 text-xs font-medium text-[#181A1F] hover:bg-[#E5E7EB] disabled:opacity-40"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
@@ -567,16 +581,28 @@ export const CameraStudioPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => {
-                  if (capturedList.length > 0) {
-                    const filled = [...capturedList];
-                    while (filled.length < 4) {
-                      filled.push(SAMPLE_FOUR_CUTS[filled.length % SAMPLE_FOUR_CUTS.length]);
-                    }
-                    setPhotos(filled);
+                  if (isShooting) {
+                    setCaptureHint('Đang trong quá trình chụp ảnh, vui lòng đợi hoàn tất.');
+                    return;
                   }
+                  if (!isCaptureComplete) {
+                    setCaptureHint(
+                      `Bạn cần chụp đủ ${totalShots} ảnh (hiện tại ${capturedList.length}/${totalShots}) rồi mới qua bước chọn Sticker.`
+                    );
+                    return;
+                  }
+                  const filled = [...capturedList];
+                  while (filled.length < 4) {
+                    filled.push(capturedList[filled.length % capturedList.length] ?? SAMPLE_FOUR_CUTS[0]);
+                  }
+                  setPhotos(filled);
                   navigate('editor');
                 }}
-                className="inline-flex items-center gap-2 rounded-full bg-[#1A3C8F] px-6 py-3 text-sm font-semibold text-white hover:bg-[#142F73] transition-colors"
+                className={`inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold text-white transition-colors ${
+                  isCaptureComplete && !isShooting
+                    ? 'bg-[#1A3C8F] hover:bg-[#142F73]'
+                    : 'bg-[#1A3C8F]/55 hover:bg-[#1A3C8F]/70'
+                }`}
               >
                 Chọn Sticker
                 <ArrowRight className="h-4 w-4" />
