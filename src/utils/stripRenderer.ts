@@ -216,11 +216,17 @@ export interface RenderedVideoResult {
   extension: 'mp4' | 'webm';
 }
 
+export interface VideoFlipOptions {
+  flipHorizontal?: boolean;
+  flipVertical?: boolean;
+}
+
 export async function renderStripVideoBlob(
   photos: string[],
   config: StripConfig,
   videoClips: (string | null)[] = [],
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  flipOptions: VideoFlipOptions = {}
 ): Promise<RenderedVideoResult> {
   if (typeof MediaRecorder === 'undefined') {
     throw new Error('Video recording is not supported in this browser.');
@@ -329,6 +335,14 @@ export async function renderStripVideoBlob(
         ctx.rect(slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4);
         ctx.clip();
 
+        if (flipOptions.flipHorizontal || flipOptions.flipVertical) {
+          const slotCx = slot.x + slot.w / 2;
+          const slotCy = slot.y + slot.h / 2;
+          ctx.translate(slotCx, slotCy);
+          ctx.scale(flipOptions.flipHorizontal ? -1 : 1, flipOptions.flipVertical ? -1 : 1);
+          ctx.translate(-slotCx, -slotCy);
+        }
+
         if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
           ctx.filter = filterPreset.cssFilter || 'none';
           drawCoverSource(ctx, vid, vid.videoWidth, vid.videoHeight, slot, 1);
@@ -337,14 +351,6 @@ export async function renderStripVideoBlob(
           const wave = Math.sin(progress * Math.PI * 2 + i * 1.1);
           const zoom = 1.03 + wave * 0.025;
           drawCoverSource(ctx, img, img.width, img.height, slot, zoom);
-        }
-
-        const cutWindowStart = (i / Math.max(1, slots.length)) * 0.65;
-        const localFlash = progress - cutWindowStart;
-        if (localFlash >= 0 && localFlash < 0.08) {
-          const alpha = (1 - localFlash / 0.08) * 0.45;
-          ctx.fillStyle = `rgba(255,255,255,${alpha.toFixed(3)})`;
-          ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
         }
 
         ctx.restore();

@@ -5,6 +5,8 @@ import {
   CheckCircle2,
   Download,
   Film,
+  FlipHorizontal2,
+  FlipVertical2,
   Image as ImageIcon,
   Loader2,
   RotateCcw,
@@ -28,15 +30,21 @@ export const ExportResultPage: React.FC = () => {
   } = usePhotobooth();
 
   const [previewMode, setPreviewMode] = useState<'photo' | 'video'>('photo');
-  const [renderedVideo, setRenderedVideo] = useState<RenderedVideoResult | null>(null);
+  const [flipHorizontal, setFlipHorizontal] = useState<boolean>(false);
+  const [flipVertical, setFlipVertical] = useState<boolean>(false);
+  const [renderedVideo, setRenderedVideo] = useState<{
+    result: RenderedVideoResult;
+    flipH: boolean;
+    flipV: boolean;
+  } | null>(null);
   const [videoProgress, setVideoProgress] = useState<number>(0);
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [statusMessage, setStatusMessage] = useState<string>('');
 
   useEffect(() => {
     return () => {
-      if (renderedVideo?.url) {
-        URL.revokeObjectURL(renderedVideo.url);
+      if (renderedVideo?.result.url) {
+        URL.revokeObjectURL(renderedVideo.result.url);
       }
     };
   }, [renderedVideo]);
@@ -69,23 +77,47 @@ export const ExportResultPage: React.FC = () => {
     }
   };
 
-  const ensureVideoRendered = async (): Promise<RenderedVideoResult> => {
-    if (renderedVideo) return renderedVideo;
+  const ensureVideoRendered = async (
+    flipH = flipHorizontal,
+    flipV = flipVertical
+  ): Promise<RenderedVideoResult> => {
+    if (
+      renderedVideo &&
+      renderedVideo.flipH === flipH &&
+      renderedVideo.flipV === flipV
+    ) {
+      return renderedVideo.result;
+    }
     setVideoProgress(0);
-    const result = await renderStripVideoBlob(photos, config, videoClips, (pct) => {
-      setVideoProgress(pct);
-    });
-    setRenderedVideo(result);
+    const result = await renderStripVideoBlob(
+      photos,
+      config,
+      videoClips,
+      (pct) => {
+        setVideoProgress(pct);
+      },
+      { flipHorizontal: flipH, flipVertical: flipV }
+    );
+    setRenderedVideo({ result, flipH, flipV });
     return result;
   };
 
-  const handleSwitchToVideoPreview = async () => {
+  const handleSwitchToVideoPreview = async (
+    flipH = flipHorizontal,
+    flipV = flipVertical
+  ) => {
     setPreviewMode('video');
-    if (renderedVideo) return;
+    if (
+      renderedVideo &&
+      renderedVideo.flipH === flipH &&
+      renderedVideo.flipV === flipV
+    ) {
+      return;
+    }
     setStatus('loading');
     setStatusMessage('Đang tạo bản xem trước video...');
     try {
-      await ensureVideoRendered();
+      await ensureVideoRendered(flipH, flipV);
       setStatus('success');
       setStatusMessage('Video đã sẵn sàng.');
     } catch (err) {
@@ -96,11 +128,23 @@ export const ExportResultPage: React.FC = () => {
     }
   };
 
+  const handleToggleFlip = (axis: 'horizontal' | 'vertical') => {
+    if (status === 'loading') return;
+    const nextH = axis === 'horizontal' ? !flipHorizontal : flipHorizontal;
+    const nextV = axis === 'vertical' ? !flipVertical : flipVertical;
+    setFlipHorizontal(nextH);
+    setFlipVertical(nextV);
+    setRenderedVideo(null);
+    if (previewMode === 'video') {
+      void handleSwitchToVideoPreview(nextH, nextV);
+    }
+  };
+
   const handleDownloadVideo = async () => {
     setStatus('loading');
     setStatusMessage('Đang xuất video...');
     try {
-      const result = await ensureVideoRendered();
+      const result = await ensureVideoRendered(flipHorizontal, flipVertical);
       triggerDownload(result.url, `video.${result.extension}`);
       setPreviewMode('video');
       setStatus('success');
@@ -120,7 +164,7 @@ export const ExportResultPage: React.FC = () => {
           <div className="lg:col-span-5 flex flex-col items-center justify-center">
             {previewMode === 'video' && renderedVideo ? (
               <video
-                src={renderedVideo.url}
+                src={renderedVideo.result.url}
                 controls
                 autoPlay
                 loop
@@ -159,32 +203,63 @@ export const ExportResultPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Preview Switch */}
-            <div className="inline-flex rounded-full bg-[#F3F4F6] p-1">
-              <button
-                type="button"
-                onClick={() => setPreviewMode('photo')}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                  previewMode === 'photo'
-                    ? 'bg-[#181A1F] text-white'
-                    : 'text-[#646B78] hover:text-[#181A1F]'
-                }`}
-              >
-                <ImageIcon className="h-3.5 w-3.5" />
-                Ảnh
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSwitchToVideoPreview()}
-                className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                  previewMode === 'video'
-                    ? 'bg-[#181A1F] text-white'
-                    : 'text-[#646B78] hover:text-[#181A1F]'
-                }`}
-              >
-                <Film className="h-3.5 w-3.5" />
-                Video
-              </button>
+            {/* Preview Switch + Video Flip Controls */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="inline-flex rounded-full bg-[#F3F4F6] p-1">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode('photo')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                    previewMode === 'photo'
+                      ? 'bg-[#181A1F] text-white'
+                      : 'text-[#646B78] hover:text-[#181A1F]'
+                  }`}
+                >
+                  <ImageIcon className="h-3.5 w-3.5" />
+                  Ảnh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSwitchToVideoPreview()}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                    previewMode === 'video'
+                      ? 'bg-[#181A1F] text-white'
+                      : 'text-[#646B78] hover:text-[#181A1F]'
+                  }`}
+                >
+                  <Film className="h-3.5 w-3.5" />
+                  Video
+                </button>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={status === 'loading'}
+                  onClick={() => handleToggleFlip('horizontal')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                    flipHorizontal
+                      ? 'bg-[#1A3C8F] text-white'
+                      : 'bg-[#F3F4F6] text-[#181A1F] hover:bg-[#E5E7EB]'
+                  }`}
+                >
+                  <FlipHorizontal2 className="h-3.5 w-3.5" />
+                  Lật ngang video
+                </button>
+                <button
+                  type="button"
+                  disabled={status === 'loading'}
+                  onClick={() => handleToggleFlip('vertical')}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
+                    flipVertical
+                      ? 'bg-[#1A3C8F] text-white'
+                      : 'bg-[#F3F4F6] text-[#181A1F] hover:bg-[#E5E7EB]'
+                  }`}
+                >
+                  <FlipVertical2 className="h-3.5 w-3.5" />
+                  Lật dọc video
+                </button>
+              </div>
             </div>
 
             {/* Download Buttons */}
