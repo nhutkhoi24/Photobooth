@@ -59,8 +59,7 @@ export const ExportResultPage: React.FC = () => {
         format: format === 'jpg' ? 'image/jpeg' : 'image/png',
         quality: 0.96,
       });
-      const slug = selectedTemplate.id || 'nhutkhoi24';
-      triggerDownload(dataUrl, `nhutkhoi24-${slug}.${format}`);
+      triggerDownload(dataUrl, `image.${format}`);
       setStatus('success');
       setStatusMessage(`Đã tải xuống ảnh ${format.toUpperCase()}.`);
     } catch (err) {
@@ -102,8 +101,7 @@ export const ExportResultPage: React.FC = () => {
     setStatusMessage('Đang xuất video...');
     try {
       const result = await ensureVideoRendered();
-      const slug = selectedTemplate.id || 'nhutkhoi24';
-      triggerDownload(result.url, `nhutkhoi24-${slug}.${result.extension}`);
+      triggerDownload(result.url, `video.${result.extension}`);
       setPreviewMode('video');
       setStatus('success');
       setStatusMessage(`Đã tải xuống video (${result.extension.toUpperCase()}).`);
