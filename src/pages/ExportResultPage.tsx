@@ -15,6 +15,7 @@ import { PhotoStripCanvas } from '../components/PhotoStripCanvas';
 import { usePhotobooth } from '../context/PhotoboothContext';
 import { useIsMobile } from '../hooks/useIsMobile';
 import {
+  renderStripGifBlob,
   renderStripToDataUrl,
   renderStripVideoBlob,
   type RenderedVideoResult,
@@ -158,6 +159,29 @@ export const ExportResultPage: React.FC = () => {
     }
   };
 
+  const handleDownloadGif = async () => {
+    setStatus('loading');
+    setVideoProgress(0);
+    setStatusMessage('Đang tạo file GIF...');
+    try {
+      const result = await renderStripGifBlob(
+        photos,
+        config,
+        videoClips,
+        (pct) => setVideoProgress(pct),
+        { flipHorizontal, flipVertical }
+      );
+      triggerDownload(result.url, 'image.gif');
+      window.setTimeout(() => URL.revokeObjectURL(result.url), 5000);
+      setStatus('success');
+      setStatusMessage('Đã tải xuống ảnh động GIF.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Xuất GIF thất bại.';
+      setStatus('error');
+      setStatusMessage(msg);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-6 lg:pb-0">
       <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
@@ -265,31 +289,44 @@ export const ExportResultPage: React.FC = () => {
             </div>
 
             {/* Download Buttons */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <button
                 type="button"
                 disabled={status === 'loading'}
                 onClick={() => void handleDownloadPhoto('png')}
-                className="inline-flex items-center justify-between rounded-2xl bg-[#1A3C8F] px-5 py-4 text-left text-white hover:bg-[#142F73] transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-between rounded-2xl bg-[#1A3C8F] px-4 py-4 text-left text-white hover:bg-[#142F73] transition-colors disabled:opacity-50"
               >
                 <div>
                   <div className="text-sm font-semibold">Tải xuống Ảnh</div>
-                  <div className="text-[11px] text-white/75">PNG sắc nét</div>
+                  <div className="text-[11px] text-white/75">image.png</div>
                 </div>
-                <Download className="h-4 w-4" />
+                <Download className="h-4 w-4 shrink-0" />
               </button>
 
               <button
                 type="button"
                 disabled={status === 'loading'}
                 onClick={() => void handleDownloadVideo()}
-                className="inline-flex items-center justify-between rounded-2xl bg-[#181A1F] px-5 py-4 text-left text-white hover:bg-[#2B2F3A] transition-colors disabled:opacity-50"
+                className="inline-flex items-center justify-between rounded-2xl bg-[#181A1F] px-4 py-4 text-left text-white hover:bg-[#2B2F3A] transition-colors disabled:opacity-50"
               >
                 <div>
                   <div className="text-sm font-semibold">Tải xuống Video</div>
-                  <div className="text-[11px] text-white/75">Clip chuyển động</div>
+                  <div className="text-[11px] text-white/75">video.mp4</div>
                 </div>
-                <Film className="h-4 w-4" />
+                <Film className="h-4 w-4 shrink-0" />
+              </button>
+
+              <button
+                type="button"
+                disabled={status === 'loading'}
+                onClick={() => void handleDownloadGif()}
+                className="inline-flex items-center justify-between rounded-2xl bg-[#F3F5FA] border border-[#D6E0F5] px-4 py-4 text-left text-[#1A3C8F] hover:bg-[#E7EEFC] transition-colors disabled:opacity-50"
+              >
+                <div>
+                  <div className="text-sm font-semibold">Tải xuống GIF</div>
+                  <div className="text-[11px] text-[#646B78]">image.gif</div>
+                </div>
+                <Download className="h-4 w-4 shrink-0" />
               </button>
             </div>
 

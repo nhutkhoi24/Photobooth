@@ -1,3 +1,4 @@
+import { GIFEncoder, applyPalette, quantize } from 'gifenc';
 import type { StripConfig } from '../types/photobooth';
 import { applyFilterToDataUrl, getRakkaFilter } from './rakkaFilters';
 import { getRakkaStickerById } from './rakkaStickers';
@@ -213,7 +214,7 @@ export async function renderStripToDataUrl(
 export interface RenderedVideoResult {
   blob: Blob;
   url: string;
-  extension: 'mp4' | 'webm';
+  extension: 'mp4' | 'webm' | 'gif';
 }
 
 export interface VideoFlipOptions {
@@ -221,17 +222,29 @@ export interface VideoFlipOptions {
   flipVertical?: boolean;
 }
 
-export async function renderStripVideoBlob(
+interface MotionRenderAssets {
+  tpl: (typeof RAKKA_STRIP_TEMPLATES)[number];
+  width: number;
+  height: number;
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  baseStripImg: HTMLImageElement;
+  filterPreset: ReturnType<typeof getRakkaFilter>;
+  stickerImages: Map<string, HTMLImageElement>;
+  slots: ReturnType<typeof getTemplateSlotsForVideo>;
+  loadedPhotos: (HTMLImageElement | null)[];
+  loadedVideos: (HTMLVideoElement | null)[];
+  hasVideoClips: boolean;
+  cleanup: () => void;
+}
+
+async function prepareMotionRender(
   photos: string[],
   config: StripConfig,
-  videoClips: (string | null)[] = [],
-  onProgress?: (pct: number) => void,
-  flipOptions: VideoFlipOptions = {}
-): Promise<RenderedVideoResult> {
-  if (typeof MediaRecorder === 'undefined') {
-    throw new Error('Video recording is not supported in this browser.');
-  }
-
+  videoClips: (string | null)[],
+  maxW: number,
+  willReadFrequently = false
+): Promise<MotionRenderAssets> {
   const tpl =
     RAKKA_STRIP_TEMPLATES.find((t) => t.id === config.templateId) ??
     RAKKA_STRIP_TEMPLATES[0];
@@ -248,15 +261,14 @@ export async function renderStripVideoBlob(
   const baseStripUrl = await tpl.render(processed, config.frameColor);
   const baseStripImg = await loadImage(baseStripUrl);
 
-  const maxW = 900;
-  const vidScale = baseStripImg.naturalWidth > maxW ? maxW / baseStripImg.naturalWidth : 1;
-  const width = Math.round(baseStripImg.naturalWidth * vidScale);
-  const height = Math.round(baseStripImg.naturalHeight * vidScale);
+  const scaleFactor = baseStripImg.naturalWidth > maxW ? maxW / baseStripImg.naturalWidth : 1;
+  const width = Math.round(baseStripImg.naturalWidth * scaleFactor);
+  const height = Math.round(baseStripImg.naturalHeight * scaleFactor);
 
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { willReadFrequently });
   if (!ctx) throw new Error('Could not acquire 2D rendering context');
 
   const filterPreset = getRakkaFilter(config.filterId);
@@ -280,105 +292,206 @@ export async function renderStripVideoBlob(
     })
   );
 
-  const mimeCandidates = [
-    'video/mp4;codecs=avc1',
-    'video/mp4',
-    'video/webm;codecs=vp9',
-    'video/webm;codecs=vp8',
-    'video/webm',
-  ];
-  const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? '';
-
-  const stream = canvas.captureStream(30);
-  const recorder = mimeType
-    ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_000_000 })
-    : new MediaRecorder(stream);
-
-  const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (e) => {
-    if (e.data && e.data.size > 0) chunks.push(e.data);
+  const cleanup = () => {
+    loadedVideos.forEach((v) => {
+      if (v) {
+        v.pause();
+        v.src = '';
+      }
+    });
   };
 
-  const durationMs = 4200;
-  const startTime = performance.now();
+  return {
+    tpl,
+    width,
+    height,
+    canvas,
+    ctx,
+    baseStripImg,
+    filterPreset,
+    stickerImages,
+    slots,
+    loadedPhotos,
+    loadedVideos,
+    hasVideoClips: loadedVideos.some(Boolean),
+    cleanup,
+  };
+}
 
-  const stopPromise = new Promise<Blob>((resolve) => {
-    recorder.onstop = () => {
-      const type = mimeType || 'video/webm';
-      resolve(new Blob(chunks, { type }));
-    };
+function paintMotionFrame(
+  assets: MotionRenderAssets,
+  config: StripConfig,
+  progress: number,
+  flipOptions: VideoFlipOptions
+) {
+  const {
+    ctx,
+    baseStripImg,
+    width,
+    height,
+    slots,
+    loadedVideos,
+    loadedPhotos,
+    filterPreset,
+    stickerImages,
+    tpl,
+  } = assets;
+
+  ctx.drawImage(baseStripImg, 0, 0, width, height);
+
+  slots.forEach((slot, i) => {
+    const vid = loadedVideos[i];
+    const img = loadedPhotos[i] ?? loadedPhotos[0];
+
+    ctx.save();
+    if (slot.rotation) {
+      const cx = slot.x + slot.w / 2;
+      const cy = slot.y + slot.h / 2;
+      ctx.translate(cx, cy);
+      ctx.rotate((slot.rotation * Math.PI) / 180);
+      ctx.translate(-cx, -cy);
+    }
+    ctx.beginPath();
+    ctx.rect(slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4);
+    ctx.clip();
+
+    if (flipOptions.flipHorizontal || flipOptions.flipVertical) {
+      const slotCx = slot.x + slot.w / 2;
+      const slotCy = slot.y + slot.h / 2;
+      ctx.translate(slotCx, slotCy);
+      ctx.scale(flipOptions.flipHorizontal ? -1 : 1, flipOptions.flipVertical ? -1 : 1);
+      ctx.translate(-slotCx, -slotCy);
+    }
+
+    if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
+      ctx.filter = filterPreset.cssFilter || 'none';
+      drawCoverSource(ctx, vid, vid.videoWidth, vid.videoHeight, slot, 1);
+      ctx.filter = 'none';
+    } else if (img) {
+      const wave = Math.sin(progress * Math.PI * 2 + i * 1.1);
+      const zoom = 1.03 + wave * 0.025;
+      drawCoverSource(ctx, img, img.width, img.height, slot, zoom);
+    }
+
+    ctx.restore();
   });
 
-  recorder.start(100);
+  drawStickersAndTexts(ctx, width, height, config, stickerImages, tpl.aspectHint);
+}
 
-  await new Promise<void>((resolve) => {
-    const drawFrame = (now: number) => {
-      const elapsed = now - startTime;
-      const progress = Math.min(1, elapsed / durationMs);
-      onProgress?.(Math.round(progress * 100));
+export async function renderStripVideoBlob(
+  photos: string[],
+  config: StripConfig,
+  videoClips: (string | null)[] = [],
+  onProgress?: (pct: number) => void,
+  flipOptions: VideoFlipOptions = {}
+): Promise<RenderedVideoResult> {
+  if (typeof MediaRecorder === 'undefined') {
+    throw new Error('Video recording is not supported in this browser.');
+  }
 
-      ctx.drawImage(baseStripImg, 0, 0, width, height);
+  const assets = await prepareMotionRender(photos, config, videoClips, 900, false);
 
-      slots.forEach((slot, i) => {
-        const vid = loadedVideos[i];
-        const img = loadedPhotos[i] ?? loadedPhotos[0];
+  try {
+    const mimeCandidates = [
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    const mimeType = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) ?? '';
 
-        ctx.save();
-        if (slot.rotation) {
-          const cx = slot.x + slot.w / 2;
-          const cy = slot.y + slot.h / 2;
-          ctx.translate(cx, cy);
-          ctx.rotate((slot.rotation * Math.PI) / 180);
-          ctx.translate(-cx, -cy);
+    const stream = assets.canvas.captureStream(30);
+    const recorder = mimeType
+      ? new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 3_000_000 })
+      : new MediaRecorder(stream);
+
+    const chunks: BlobPart[] = [];
+    recorder.ondataavailable = (e) => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const durationMs = 4200;
+    const startTime = performance.now();
+
+    const stopPromise = new Promise<Blob>((resolve) => {
+      recorder.onstop = () => {
+        const type = mimeType || 'video/webm';
+        resolve(new Blob(chunks, { type }));
+      };
+    });
+
+    recorder.start(100);
+
+    await new Promise<void>((resolve) => {
+      const drawFrame = (now: number) => {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+        onProgress?.(Math.round(progress * 100));
+
+        paintMotionFrame(assets, config, progress, flipOptions);
+
+        if (elapsed < durationMs) {
+          requestAnimationFrame(drawFrame);
+        } else {
+          resolve();
         }
-        ctx.beginPath();
-        ctx.rect(slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4);
-        ctx.clip();
+      };
 
-        if (flipOptions.flipHorizontal || flipOptions.flipVertical) {
-          const slotCx = slot.x + slot.w / 2;
-          const slotCy = slot.y + slot.h / 2;
-          ctx.translate(slotCx, slotCy);
-          ctx.scale(flipOptions.flipHorizontal ? -1 : 1, flipOptions.flipVertical ? -1 : 1);
-          ctx.translate(-slotCx, -slotCy);
-        }
+      requestAnimationFrame(drawFrame);
+    });
 
-        if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
-          ctx.filter = filterPreset.cssFilter || 'none';
-          drawCoverSource(ctx, vid, vid.videoWidth, vid.videoHeight, slot, 1);
-          ctx.filter = 'none';
-        } else if (img) {
-          const wave = Math.sin(progress * Math.PI * 2 + i * 1.1);
-          const zoom = 1.03 + wave * 0.025;
-          drawCoverSource(ctx, img, img.width, img.height, slot, zoom);
-        }
+    recorder.stop();
+    const blob = await stopPromise;
+    const extension: 'mp4' | 'webm' = mimeType.includes('mp4') ? 'mp4' : 'webm';
+    const url = URL.createObjectURL(blob);
+    return { blob, url, extension };
+  } finally {
+    assets.cleanup();
+  }
+}
 
-        ctx.restore();
+export async function renderStripGifBlob(
+  photos: string[],
+  config: StripConfig,
+  videoClips: (string | null)[] = [],
+  onProgress?: (pct: number) => void,
+  flipOptions: VideoFlipOptions = {}
+): Promise<RenderedVideoResult> {
+  const assets = await prepareMotionRender(photos, config, videoClips, 460, true);
+
+  try {
+    const gif = GIFEncoder();
+    const totalFrames = 20;
+    const frameDelayMs = 100;
+
+    for (let f = 0; f < totalFrames; f++) {
+      const progress = f / totalFrames;
+      paintMotionFrame(assets, config, progress, flipOptions);
+
+      const { data } = assets.ctx.getImageData(0, 0, assets.width, assets.height);
+      const palette = quantize(data, 256);
+      const index = applyPalette(data, palette);
+      gif.writeFrame(index, assets.width, assets.height, {
+        palette,
+        delay: frameDelayMs,
       });
 
-      drawStickersAndTexts(ctx, width, height, config, stickerImages, tpl.aspectHint);
-
-      if (elapsed < durationMs) {
-        requestAnimationFrame(drawFrame);
-      } else {
-        resolve();
-      }
-    };
-
-    requestAnimationFrame(drawFrame);
-  });
-
-  recorder.stop();
-  const blob = await stopPromise;
-
-  loadedVideos.forEach((v) => {
-    if (v) {
-      v.pause();
-      v.src = '';
+      onProgress?.(Math.round(((f + 1) / totalFrames) * 100));
+      await new Promise((r) =>
+        window.setTimeout(r, assets.hasVideoClips ? frameDelayMs : 0)
+      );
     }
-  });
 
-  const extension: 'mp4' | 'webm' = mimeType.includes('mp4') ? 'mp4' : 'webm';
-  const url = URL.createObjectURL(blob);
-  return { blob, url, extension };
+    gif.finish();
+    const bytes = gif.bytesView();
+    const copy = new Uint8Array(bytes.byteLength);
+    copy.set(bytes);
+    const blob = new Blob([copy.buffer], { type: 'image/gif' });
+    const url = URL.createObjectURL(blob);
+    return { blob, url, extension: 'gif' };
+  } finally {
+    assets.cleanup();
+  }
 }
