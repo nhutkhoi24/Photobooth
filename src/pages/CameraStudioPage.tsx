@@ -27,6 +27,7 @@ export const CameraStudioPage: React.FC = () => {
     photos,
     setPhotos,
     setVideoClips,
+    setVideoMirrored,
     replacePhotoAt,
     retakeTargetIndex,
     setRetakeTargetIndex,
@@ -237,6 +238,7 @@ export const CameraStudioPage: React.FC = () => {
       triggerFlash();
       const frame = captureSingleFrame(retakeTargetIndex);
       replacePhotoAt(retakeTargetIndex, frame);
+      setVideoMirrored(mirrorMode);
       if (clipUrl) {
         setVideoClips((prev) => {
           const next = [...prev];
@@ -274,6 +276,7 @@ export const CameraStudioPage: React.FC = () => {
 
     setPhotos(workingPhotos);
     setVideoClips(workingClips);
+    setVideoMirrored(mirrorMode);
     setIsShooting(false);
     window.setTimeout(() => navigate('editor'), 550);
   };
@@ -308,7 +311,7 @@ export const CameraStudioPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-24 lg:pb-0">
+    <div className="min-h-screen lg:flex lg:items-center lg:justify-center pb-24 lg:pb-0">
       <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-7 items-center">
           {/* LEFT: Clean 4:3 Camera Viewfinder */}

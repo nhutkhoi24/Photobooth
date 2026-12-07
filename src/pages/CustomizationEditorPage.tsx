@@ -114,7 +114,7 @@ export const CustomizationEditorPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-20 lg:pb-0">
+    <div className="min-h-screen lg:flex lg:items-center lg:justify-center pb-20 lg:pb-0">
       <input
         ref={stickerUploadRef}
         type="file"
@@ -126,7 +126,7 @@ export const CustomizationEditorPage: React.FC = () => {
       <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start lg:items-center">
           {/* LEFT: Sticky compact live preview on mobile, full stage on desktop */}
-          <div className="sticky top-2 z-20 rounded-[22px] bg-[#D7E4F9]/92 backdrop-blur-md py-2 lg:static lg:bg-transparent lg:backdrop-blur-none lg:py-0 lg:col-span-5 flex flex-col items-center justify-center">
+          <div className="sticky top-2 z-20 rounded-[22px] bg-[#E5EEFD]/90 backdrop-blur-md py-2 lg:static lg:bg-transparent lg:backdrop-blur-none lg:py-0 lg:col-span-5 flex flex-col items-center justify-center">
             <PhotoStripCanvas
               widthPx={isMobile ? 102 : 205}
               photos={photos}

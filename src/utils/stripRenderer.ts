@@ -220,6 +220,7 @@ export interface RenderedVideoResult {
 export interface VideoFlipOptions {
   flipHorizontal?: boolean;
   flipVertical?: boolean;
+  matchPhotoMirror?: boolean;
 }
 
 interface MotionRenderAssets {
@@ -355,15 +356,20 @@ function paintMotionFrame(
     ctx.rect(slot.x + 2, slot.y + 2, slot.w - 4, slot.h - 4);
     ctx.clip();
 
-    if (flipOptions.flipHorizontal || flipOptions.flipVertical) {
+    const isLiveVideo = Boolean(vid && vid.readyState >= 2 && vid.videoWidth > 0);
+    const mirrorBaseH = isLiveVideo && Boolean(flipOptions.matchPhotoMirror);
+    const effectiveFlipH = mirrorBaseH !== Boolean(flipOptions.flipHorizontal);
+    const effectiveFlipV = Boolean(flipOptions.flipVertical);
+
+    if (effectiveFlipH || effectiveFlipV) {
       const slotCx = slot.x + slot.w / 2;
       const slotCy = slot.y + slot.h / 2;
       ctx.translate(slotCx, slotCy);
-      ctx.scale(flipOptions.flipHorizontal ? -1 : 1, flipOptions.flipVertical ? -1 : 1);
+      ctx.scale(effectiveFlipH ? -1 : 1, effectiveFlipV ? -1 : 1);
       ctx.translate(-slotCx, -slotCy);
     }
 
-    if (vid && vid.readyState >= 2 && vid.videoWidth > 0) {
+    if (isLiveVideo && vid) {
       ctx.filter = filterPreset.cssFilter || 'none';
       drawCoverSource(ctx, vid, vid.videoWidth, vid.videoHeight, slot, 1);
       ctx.filter = 'none';

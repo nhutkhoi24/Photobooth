@@ -38,6 +38,8 @@ interface PhotoboothContextValue {
   setPhotos: React.Dispatch<React.SetStateAction<string[]>>;
   videoClips: (string | null)[];
   setVideoClips: React.Dispatch<React.SetStateAction<(string | null)[]>>;
+  videoMirrored: boolean;
+  setVideoMirrored: React.Dispatch<React.SetStateAction<boolean>>;
   replacePhotoAt: (index: number, dataUrl: string) => void;
   retakeTargetIndex: number | null;
   setRetakeTargetIndex: (idx: number | null) => void;
@@ -120,6 +122,7 @@ export const PhotoboothProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     readStoredJson<string[]>(STORAGE_KEYS.photos, SAMPLE_FOUR_CUTS)
   );
   const [videoClips, setVideoClips] = useState<(string | null)[]>([null, null, null, null]);
+  const [videoMirrored, setVideoMirrored] = useState<boolean>(true);
   const [retakeTargetIndex, setRetakeTargetIndex] = useState<number | null>(null);
   const [customStickers, setCustomStickers] = useState<RakkaStickerDef[]>(() =>
     readStoredJson<RakkaStickerDef[]>(STORAGE_KEYS.customStickers, [])
@@ -412,6 +415,8 @@ export const PhotoboothProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setPhotos,
         videoClips,
         setVideoClips,
+        videoMirrored,
+        setVideoMirrored,
         replacePhotoAt,
         retakeTargetIndex,
         setRetakeTargetIndex,

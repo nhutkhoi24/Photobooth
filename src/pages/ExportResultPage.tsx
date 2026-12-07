@@ -25,6 +25,7 @@ export const ExportResultPage: React.FC = () => {
   const {
     photos,
     videoClips,
+    videoMirrored,
     config,
     selectedTemplate,
     startNewPhotoboothSession,
@@ -32,10 +33,15 @@ export const ExportResultPage: React.FC = () => {
   } = usePhotobooth();
 
   const isMobile = useIsMobile();
-  const [previewMode, setPreviewMode] = useState<'photo' | 'video'>('photo');
+  const [previewMode, setPreviewMode] = useState<'photo' | 'video' | 'gif'>('photo');
   const [flipHorizontal, setFlipHorizontal] = useState<boolean>(false);
   const [flipVertical, setFlipVertical] = useState<boolean>(false);
   const [renderedVideo, setRenderedVideo] = useState<{
+    result: RenderedVideoResult;
+    flipH: boolean;
+    flipV: boolean;
+  } | null>(null);
+  const [renderedGif, setRenderedGif] = useState<{
     result: RenderedVideoResult;
     flipH: boolean;
     flipV: boolean;
@@ -51,6 +57,14 @@ export const ExportResultPage: React.FC = () => {
       }
     };
   }, [renderedVideo]);
+
+  useEffect(() => {
+    return () => {
+      if (renderedGif?.result.url) {
+        URL.revokeObjectURL(renderedGif.result.url);
+      }
+    };
+  }, [renderedGif]);
 
   const triggerDownload = (href: string, filename: string) => {
     const a = document.createElement('a');
@@ -99,9 +113,34 @@ export const ExportResultPage: React.FC = () => {
       (pct) => {
         setVideoProgress(pct);
       },
-      { flipHorizontal: flipH, flipVertical: flipV }
+      { flipHorizontal: flipH, flipVertical: flipV, matchPhotoMirror: videoMirrored }
     );
     setRenderedVideo({ result, flipH, flipV });
+    return result;
+  };
+
+  const ensureGifRendered = async (
+    flipH = flipHorizontal,
+    flipV = flipVertical
+  ): Promise<RenderedVideoResult> => {
+    if (
+      renderedGif &&
+      renderedGif.flipH === flipH &&
+      renderedGif.flipV === flipV
+    ) {
+      return renderedGif.result;
+    }
+    setVideoProgress(0);
+    const result = await renderStripGifBlob(
+      photos,
+      config,
+      videoClips,
+      (pct) => {
+        setVideoProgress(pct);
+      },
+      { flipHorizontal: flipH, flipVertical: flipV, matchPhotoMirror: videoMirrored }
+    );
+    setRenderedGif({ result, flipH, flipV });
     return result;
   };
 
@@ -131,6 +170,32 @@ export const ExportResultPage: React.FC = () => {
     }
   };
 
+  const handleSwitchToGifPreview = async (
+    flipH = flipHorizontal,
+    flipV = flipVertical
+  ) => {
+    setPreviewMode('gif');
+    if (
+      renderedGif &&
+      renderedGif.flipH === flipH &&
+      renderedGif.flipV === flipV
+    ) {
+      return;
+    }
+    setStatus('loading');
+    setStatusMessage('Đang tạo bản xem trước GIF...');
+    try {
+      await ensureGifRendered(flipH, flipV);
+      setStatus('success');
+      setStatusMessage('GIF đã sẵn sàng.');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Không thể tạo GIF trên trình duyệt này.';
+      setStatus('error');
+      setStatusMessage(msg);
+      setPreviewMode('photo');
+    }
+  };
+
   const handleToggleFlip = (axis: 'horizontal' | 'vertical') => {
     if (status === 'loading') return;
     const nextH = axis === 'horizontal' ? !flipHorizontal : flipHorizontal;
@@ -138,8 +203,11 @@ export const ExportResultPage: React.FC = () => {
     setFlipHorizontal(nextH);
     setFlipVertical(nextV);
     setRenderedVideo(null);
+    setRenderedGif(null);
     if (previewMode === 'video') {
       void handleSwitchToVideoPreview(nextH, nextV);
+    } else if (previewMode === 'gif') {
+      void handleSwitchToGifPreview(nextH, nextV);
     }
   };
 
@@ -161,18 +229,11 @@ export const ExportResultPage: React.FC = () => {
 
   const handleDownloadGif = async () => {
     setStatus('loading');
-    setVideoProgress(0);
     setStatusMessage('Đang tạo file GIF...');
     try {
-      const result = await renderStripGifBlob(
-        photos,
-        config,
-        videoClips,
-        (pct) => setVideoProgress(pct),
-        { flipHorizontal, flipVertical }
-      );
+      const result = await ensureGifRendered(flipHorizontal, flipVertical);
       triggerDownload(result.url, 'image.gif');
-      window.setTimeout(() => URL.revokeObjectURL(result.url), 5000);
+      setPreviewMode('gif');
       setStatus('success');
       setStatusMessage('Đã tải xuống ảnh động GIF.');
     } catch (err) {
@@ -183,10 +244,10 @@ export const ExportResultPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-6 lg:pb-0">
+    <div className="min-h-screen lg:flex lg:items-center lg:justify-center pb-6 lg:pb-0">
       <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-center">
-          {/* LEFT: Crisp Strip / Video Preview on #D7E4F9 */}
+          {/* LEFT: Crisp Strip / Video / GIF Preview on #D7E4F9 */}
           <div className="lg:col-span-5 flex flex-col items-center justify-center py-1">
             {previewMode === 'video' && renderedVideo ? (
               <video
@@ -197,6 +258,12 @@ export const ExportResultPage: React.FC = () => {
                 muted
                 playsInline
                 className="max-h-[42vh] lg:max-h-[540px] w-auto shadow-[0_14px_34px_-12px_rgba(20,38,85,0.22)] bg-black"
+              />
+            ) : previewMode === 'gif' && renderedGif ? (
+              <img
+                src={renderedGif.result.url}
+                alt="GIF Preview"
+                className="max-h-[42vh] lg:max-h-[540px] w-auto shadow-[0_14px_34px_-12px_rgba(20,38,85,0.22)] bg-white"
               />
             ) : (
               <PhotoStripCanvas
@@ -256,6 +323,17 @@ export const ExportResultPage: React.FC = () => {
                   <Film className="h-3.5 w-3.5" />
                   Video
                 </button>
+                <button
+                  type="button"
+                  onClick={() => void handleSwitchToGifPreview()}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
+                    previewMode === 'gif'
+                      ? 'bg-[#181A1F] text-white'
+                      : 'text-[#646B78] hover:text-[#181A1F]'
+                  }`}
+                >
+                  GIF
+                </button>
               </div>
 
               <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 w-full sm:w-auto">
@@ -270,7 +348,7 @@ export const ExportResultPage: React.FC = () => {
                   }`}
                 >
                   <FlipHorizontal2 className="h-3.5 w-3.5" />
-                  Lật ngang video
+                  Lật ngang
                 </button>
                 <button
                   type="button"
@@ -283,7 +361,7 @@ export const ExportResultPage: React.FC = () => {
                   }`}
                 >
                   <FlipVertical2 className="h-3.5 w-3.5" />
-                  Lật dọc video
+                  Lật dọc
                 </button>
               </div>
             </div>

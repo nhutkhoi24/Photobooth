@@ -59,11 +59,11 @@ export const TemplatesPage: React.FC = () => {
   }, [category, templates]);
 
   return (
-    <div className="min-h-screen bg-[#D7E4F9] lg:flex lg:items-center lg:justify-center pb-20 lg:pb-0">
+    <div className="min-h-screen lg:flex lg:items-center lg:justify-center pb-20 lg:pb-0">
       <div className="mx-auto w-full max-w-6xl px-3 py-4 sm:px-6 lg:py-8 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-8 items-start lg:items-center">
             {/* Left: Sticky compact stage on mobile, full centered stage on desktop */}
-            <div className="sticky top-2 z-20 rounded-[22px] bg-[#D7E4F9]/92 backdrop-blur-md py-2 lg:static lg:bg-transparent lg:backdrop-blur-none lg:py-0 lg:col-span-5 flex items-center justify-center min-h-[150px] lg:h-[600px]">
+            <div className="sticky top-2 z-20 rounded-[22px] bg-[#E5EEFD]/90 backdrop-blur-md py-2 lg:static lg:bg-transparent lg:backdrop-blur-none lg:py-0 lg:col-span-5 flex items-center justify-center min-h-[150px] lg:h-[600px]">
               <PhotoStripCanvas
                 widthPx={isMobile ? 96 : 195}
                 photos={SAMPLE_FOUR_CUTS}
